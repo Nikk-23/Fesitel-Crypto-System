@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Feistel Cipher — About</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#02040a;--surface:#070e1c;--surface2:#0b1424;--surface3:#101d30;
+  --accent:#00d4ff;--accent2:#7c3aff;--accent3:#00ff88;--accent4:#ff6b35;--accent5:#ffd700;
+  --text:#f0f4ff;--muted:#4a6080;--border:rgba(0,212,255,0.1);--border2:rgba(255,255,255,0.05);
+}
+html{scroll-behavior:smooth;}
+body{font-family:'Space Grotesk',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+.bg-wrap{position:fixed;inset:0;z-index:0;pointer-events:none;}
+.bg-grid{inset:0;position:absolute;background-image:linear-gradient(rgba(0,212,255,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,212,255,0.025) 1px,transparent 1px);background-size:60px 60px;}
+nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:0.85rem 2rem;background:rgba(2,4,10,0.9);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);}
+.nav-logo a{font-family:'Orbitron',monospace;font-size:1rem;font-weight:700;color:var(--accent);text-decoration:none;letter-spacing:0.1em;}
+.nav-links{display:flex;gap:0.5rem;}
+.nav-link{font-family:'JetBrains Mono',monospace;font-size:0.72rem;letter-spacing:0.08em;text-decoration:none;color:var(--muted);padding:0.4rem 0.9rem;border-radius:8px;transition:all 0.2s;border:1px solid transparent;}
+.nav-link:hover,.nav-link.active{color:var(--accent);background:rgba(0,212,255,0.08);border-color:rgba(0,212,255,0.2);}
+.live-clock{font-family:'JetBrains Mono',monospace;font-size:0.7rem;color:var(--accent3);background:rgba(0,255,136,0.07);border:1px solid rgba(0,255,136,0.2);padding:0.3rem 0.75rem;border-radius:8px;display:flex;align-items:center;gap:0.5rem;}
+.live-dot{width:5px;height:5px;border-radius:50%;background:var(--accent3);animation:blink 1s infinite;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:0.2;}}
+main{position:relative;z-index:1;max-width:900px;margin:0 auto;padding:3rem 2rem;}
+.hero-section{text-align:center;padding:3rem 0 4rem;}
+.avatar{width:120px;height:120px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-family:'Orbitron',monospace;font-size:2.5rem;font-weight:900;color:#fff;margin:0 auto 1.5rem;box-shadow:0 0 40px rgba(0,212,255,0.3);animation:pulse 3s ease-in-out infinite;}
+@keyframes pulse{0%,100%{box-shadow:0 0 40px rgba(0,212,255,0.3);}50%{box-shadow:0 0 60px rgba(0,212,255,0.5);}}
+.name{font-family:'Orbitron',monospace;font-size:2rem;font-weight:900;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:0.5rem;}
+.roll{font-family:'JetBrains Mono',monospace;font-size:0.85rem;color:var(--muted);margin-bottom:0.25rem;}
+.dept{font-family:'JetBrains Mono',monospace;font-size:0.75rem;color:var(--accent3);border:1px solid rgba(0,255,136,0.2);background:rgba(0,255,136,0.06);padding:0.3rem 1rem;border-radius:100px;display:inline-block;margin-top:0.5rem;}
+.info-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-top:2rem;}
+.info-card{background:rgba(7,14,28,0.9);border:1px solid var(--border2);border-radius:16px;padding:1.5rem;text-align:center;}
+.info-val{font-family:'Orbitron',monospace;font-size:1.2rem;font-weight:700;margin-bottom:0.3rem;}
+.info-lbl{font-family:'JetBrains Mono',monospace;font-size:0.6rem;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase;}
+.section{margin-bottom:3rem;}
+.card{background:rgba(7,14,28,0.9);border:1px solid var(--border2);border-radius:20px;overflow:hidden;margin-bottom:1.5rem;}
+.card-body{padding:1.75rem;}
+.s-label{font-family:'JetBrains Mono',monospace;font-size:0.65rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--accent);margin-bottom:0.5rem;}
+.s-title{font-family:'Orbitron',monospace;font-size:1.3rem;font-weight:700;margin-bottom:1rem;}
+.s-text{color:var(--muted);line-height:1.9;font-size:0.9rem;margin-bottom:0.75rem;}
+.s-text strong{color:var(--text);}
+.feature-list{display:flex;flex-direction:column;gap:0.75rem;margin-top:1rem;}
+.feature-item{display:flex;align-items:flex-start;gap:1rem;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:1rem 1.25rem;}
+.feature-icon{font-size:1.3rem;flex-shrink:0;margin-top:0.1rem;}
+.feature-content .ft{font-size:0.9rem;font-weight:600;margin-bottom:0.2rem;}
+.feature-content .fd{font-family:'JetBrains Mono',monospace;font-size:0.75rem;color:var(--muted);line-height:1.6;}
+.tech-pills{display:flex;flex-wrap:wrap;gap:0.5rem;margin-top:1rem;}
+.tech-pill{font-family:'JetBrains Mono',monospace;font-size:0.7rem;padding:0.4rem 0.9rem;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);}
+.cta-row{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;margin-top:2rem;}
+.btn-main{background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;border-radius:12px;padding:0.9rem 2rem;font-family:'Orbitron',monospace;font-size:0.8rem;font-weight:700;color:#fff;cursor:pointer;text-decoration:none;transition:all 0.2s;box-shadow:0 0 20px rgba(0,212,255,0.2);}
+.btn-main:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(0,212,255,0.3);}
+.btn-sec{background:transparent;border:1px solid var(--border);border-radius:12px;padding:0.9rem 2rem;font-family:'JetBrains Mono',monospace;font-size:0.8rem;color:var(--muted);cursor:pointer;text-decoration:none;transition:all 0.2s;}
+.btn-sec:hover{border-color:var(--accent);color:var(--accent);}
+@media(max-width:600px){.info-grid{grid-template-columns:1fr 1fr;}.nav-links{display:none;}}
+</style>
+</head>
+<body>
+<div class="bg-wrap"><div class="bg-grid"></div></div>
+<nav>
+  <div class="nav-logo"><a href="index.html">FEISTEL CIPHER</a></div>
+  <div class="nav-links">
+    <a href="index.html" class="nav-link">Home</a>
+    <a href="app.html" class="nav-link">App</a>
+    <a href="learn.html" class="nav-link">Learn</a>
+    <a href="about.html" class="nav-link active">About</a>
+  </div>
+  <div class="live-clock"><div class="live-dot"></div><span id="clock">00:00:00</span></div>
+</nav>
+
+<main>
+  <div class="hero-section">
+    <div class="avatar">NR</div>
+    <div class="name">NIKHIL RANA</div>
+    <div class="roll">Roll No. 24B-CO-505</div>
+    <div class="dept">Department of Computer Engineering</div>
+
+    <div class="info-grid">
+      <div class="info-card">
+        <div class="info-val" style="color:var(--accent)">CNT</div>
+        <div class="info-lbl">Subject</div>
+      </div>
+      <div class="info-card">
+        <div class="info-val" style="color:var(--accent2)">Mini</div>
+        <div class="info-lbl">Project Type</div>
+      </div>
+      <div class="info-card">
+        <div class="info-val" id="live-date" style="color:var(--accent3)">—</div>
+        <div class="info-lbl">Today's Date</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROJECT INFO -->
+  <div class="section">
+    <div class="card">
+      <div class="card-body">
+        <div class="s-label">// Project Overview</div>
+        <div class="s-title">About This Application</div>
+        <p class="s-text">This is a <strong>full-featured Feistel Crypto System web application</strong> built as a CNT (Computational Number Theory) Mini Project. It goes beyond a static demonstration to provide a <strong>real, working encryption and decryption tool</strong> that anyone can use to understand and apply the Feistel cipher algorithm.</p>
+        <p class="s-text">The application supports <strong>any text or number as input</strong>, an <strong>unlimited number of rounds</strong>, five different <strong>round functions</strong> (ADD, SUBTRACT, XOR, MODULO, MULTIPLY), and <strong>individual keys per round</strong> — reflecting how real-world Feistel ciphers work.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- FEATURES -->
+  <div class="section">
+    <div class="card">
+      <div class="card-body">
+        <div class="s-label">// Features</div>
+        <div class="s-title">What's Inside</div>
+        <div class="feature-list">
+          <div class="feature-item">
+            <div class="feature-icon">⚡</div>
+            <div class="feature-content">
+              <div class="ft">Real-Time Encryption Engine</div>
+              <div class="fd">Full Feistel cipher implementation. Enter any text or number, set rounds with individual keys and functions, and get animated step-by-step results.</div>
+            </div>
+          </div>
+          <div class="feature-item">
+            <div class="feature-icon">🔓</div>
+            <div class="feature-content">
+              <div class="ft">Decryption Module</div>
+              <div class="fd">Reverse Feistel decryption. Uses the same rounds in reverse order. Works even if the round function F is not mathematically invertible.</div>
+            </div>
+          </div>
+          <div class="feature-item">
+            <div class="feature-icon">📊</div>
+            <div class="feature-content">
+              <div class="ft">Round-by-Round Visualization</div>
+              <div class="fd">Every round shows L and R values before and after, the formula used, the key value, and the calculation — all animated in real time.</div>
+            </div>
+          </div>
+          <div class="feature-item">
+            <div class="feature-icon">🔄</div>
+            <div class="feature-content">
+              <div class="ft">Unlimited Rounds &amp; Varying Functions</div>
+              <div class="fd">Add as many rounds as desired. Each round has its own function (ADD/SUB/XOR/MOD/MUL) and its own key — just like in real Feistel ciphers.</div>
+            </div>
+          </div>
+          <div class="feature-item">
+            <div class="feature-icon">📚</div>
+            <div class="feature-content">
+              <div class="ft">Learn Page with Interactive Demo</div>
+              <div class="fd">Full educational content explaining the theory, step-by-step algorithm, all round functions with examples, and a live single-round calculator.</div>
+            </div>
+          </div>
+          <div class="feature-item">
+            <div class="feature-icon">🕐</div>
+            <div class="feature-content">
+              <div class="ft">Live Clock &amp; Real-Time Feedback</div>
+              <div class="fd">Real-time clock on every page, animated progress during calculation, live execution log, and performance timing for each operation.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TECH -->
+  <div class="section">
+    <div class="card">
+      <div class="card-body">
+        <div class="s-label">// Technologies</div>
+        <div class="s-title">Built With</div>
+        <p class="s-text">Pure frontend — no frameworks, no build tools, no dependencies. Just <strong>HTML, CSS and JavaScript</strong> running entirely in the browser.</p>
+        <div class="tech-pills">
+          <span class="tech-pill" style="color:var(--accent);border-color:rgba(0,212,255,0.2);">HTML5</span>
+          <span class="tech-pill" style="color:var(--accent2);border-color:rgba(124,58,255,0.2);">CSS3</span>
+          <span class="tech-pill" style="color:var(--accent5);border-color:rgba(255,215,0,0.2);">Vanilla JavaScript</span>
+          <span class="tech-pill" style="color:var(--accent3);border-color:rgba(0,255,136,0.2);">Canvas API</span>
+          <span class="tech-pill" style="color:var(--accent4);border-color:rgba(255,107,53,0.2);">CSS Animations</span>
+          <span class="tech-pill">Multi-Page Architecture</span>
+          <span class="tech-pill">JetBrains Mono Font</span>
+          <span class="tech-pill">Orbitron Display Font</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CTA -->
+  <div class="cta-row">
+    <a href="app.html" class="btn-main">⚡ Open the Application</a>
+    <a href="learn.html" class="btn-sec">📖 Read the Theory</a>
+    <a href="index.html" class="btn-sec">← Back to Home</a>
+  </div>
+</main>
+
+<script>
+function tick(){
+  const n=new Date();
+  document.getElementById('clock').textContent=n.toLocaleTimeString('en-GB');
+  document.getElementById('live-date').textContent=n.toLocaleDateString('en-GB');
+}
+tick();setInterval(tick,1000);
+</script>
+</body>
+</html>

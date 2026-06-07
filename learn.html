@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Feistel Cipher — Learn</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#02040a;--surface:#070e1c;--surface2:#0b1424;--surface3:#101d30;
+  --accent:#00d4ff;--accent2:#7c3aff;--accent3:#00ff88;--accent4:#ff6b35;--accent5:#ffd700;
+  --text:#f0f4ff;--muted:#4a6080;--border:rgba(0,212,255,0.1);--border2:rgba(255,255,255,0.05);
+}
+html{scroll-behavior:smooth;}
+body{font-family:'Space Grotesk',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+.bg-wrap{position:fixed;inset:0;z-index:0;pointer-events:none;}
+.bg-grid{inset:0;position:absolute;background-image:linear-gradient(rgba(0,212,255,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,212,255,0.025) 1px,transparent 1px);background-size:60px 60px;}
+nav{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:0.85rem 2rem;background:rgba(2,4,10,0.9);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);}
+.nav-logo a{font-family:'Orbitron',monospace;font-size:1rem;font-weight:700;color:var(--accent);text-decoration:none;letter-spacing:0.1em;}
+.nav-links{display:flex;gap:0.5rem;}
+.nav-link{font-family:'JetBrains Mono',monospace;font-size:0.72rem;letter-spacing:0.08em;text-decoration:none;color:var(--muted);padding:0.4rem 0.9rem;border-radius:8px;transition:all 0.2s;border:1px solid transparent;}
+.nav-link:hover,.nav-link.active{color:var(--accent);background:rgba(0,212,255,0.08);border-color:rgba(0,212,255,0.2);}
+.live-clock{font-family:'JetBrains Mono',monospace;font-size:0.7rem;color:var(--accent3);background:rgba(0,255,136,0.07);border:1px solid rgba(0,255,136,0.2);padding:0.3rem 0.75rem;border-radius:8px;display:flex;align-items:center;gap:0.5rem;}
+.live-dot{width:5px;height:5px;border-radius:50%;background:var(--accent3);animation:blink 1s infinite;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:0.2;}}
+main{position:relative;z-index:1;max-width:1000px;margin:0 auto;padding:3rem 2rem;}
+.page-title{font-family:'Orbitron',monospace;font-size:clamp(1.8rem,4vw,3rem);font-weight:900;background:linear-gradient(135deg,var(--accent3),var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:0.5rem;}
+.page-sub{font-family:'JetBrains Mono',monospace;font-size:0.82rem;color:var(--muted);margin-bottom:3rem;}
+.section{margin-bottom:4rem;}
+.s-label{font-family:'JetBrains Mono',monospace;font-size:0.65rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--accent);margin-bottom:0.5rem;}
+.s-title{font-family:'Orbitron',monospace;font-size:1.5rem;font-weight:700;margin-bottom:1rem;}
+.s-text{color:var(--muted);line-height:1.9;font-size:0.9rem;margin-bottom:1rem;}
+.s-text strong{color:var(--text);}
+.card{background:rgba(7,14,28,0.9);border:1px solid var(--border2);border-radius:20px;overflow:hidden;margin-bottom:1.5rem;}
+.card-body{padding:1.75rem;}
+
+/* FLOW DIAGRAM */
+.flow-diagram{display:flex;align-items:center;gap:0;overflow-x:auto;padding:1.5rem 0;margin:1.5rem 0;}
+.flow-box{flex-shrink:0;background:var(--surface2);border:1px solid var(--border);border-radius:14px;padding:1.25rem 1rem;min-width:160px;text-align:center;}
+.flow-box .fb-label{font-family:'JetBrains Mono',monospace;font-size:0.55rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);margin-bottom:0.5rem;}
+.flow-box .fb-val{font-family:'Orbitron',monospace;font-size:1.1rem;font-weight:700;}
+.flow-box .fb-sub{font-family:'JetBrains Mono',monospace;font-size:0.6rem;color:var(--muted);margin-top:0.3rem;}
+.fb-L .fb-val{color:var(--accent);}
+.fb-R .fb-val{color:var(--accent2);}
+.fb-out .fb-val{color:var(--accent3);}
+.flow-arrow{flex-shrink:0;width:50px;text-align:center;color:var(--accent4);font-size:1.4rem;}
+
+/* FORMULA DISPLAY */
+.formula-big{
+  background:rgba(0,0,0,0.3);border:1px solid var(--border);border-radius:14px;
+  padding:2rem;margin:1.5rem 0;font-family:'JetBrains Mono',monospace;
+}
+.formula-line{font-size:1.1rem;margin-bottom:0.75rem;display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;}
+.formula-line:last-child{margin-bottom:0;}
+.f-L{color:var(--accent);}
+.f-R{color:var(--accent2);}
+.f-F{color:var(--accent4);}
+.f-K{color:var(--accent5);}
+.f-eq{color:var(--muted);}
+.f-comment{font-size:0.7rem;color:var(--muted);margin-left:1rem;}
+
+/* FUNCTION CARDS */
+.fn-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:1rem;margin:1.5rem 0;}
+.fn-card{background:var(--surface2);border:1px solid var(--border);border-radius:14px;padding:1.25rem;text-align:center;transition:transform 0.2s,box-shadow 0.2s;}
+.fn-card:hover{transform:translateY(-4px);}
+.fn-card-icon{font-size:2rem;margin-bottom:0.5rem;}
+.fn-card-name{font-family:'Orbitron',monospace;font-size:0.75rem;font-weight:700;margin-bottom:0.3rem;}
+.fn-card-symbol{font-family:'JetBrains Mono',monospace;font-size:1.4rem;margin-bottom:0.5rem;}
+.fn-card-desc{font-family:'JetBrains Mono',monospace;font-size:0.65rem;color:var(--muted);line-height:1.6;}
+.fn-card-example{margin-top:0.5rem;background:rgba(0,0,0,0.2);border-radius:6px;padding:0.3rem 0.5rem;font-family:'JetBrains Mono',monospace;font-size:0.65rem;}
+
+/* STEP BY STEP */
+.steps-list{display:flex;flex-direction:column;gap:0;position:relative;}
+.steps-list::before{content:'';position:absolute;left:20px;top:0;bottom:0;width:2px;background:linear-gradient(to bottom,var(--accent),var(--accent2));z-index:0;}
+.step-item{display:flex;gap:1.25rem;padding:1rem 0;position:relative;z-index:1;}
+.step-bubble{width:42px;height:42px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-family:'Orbitron',monospace;font-size:0.75rem;font-weight:700;border:2px solid;background:var(--bg);}
+.step-content{flex:1;padding-top:0.5rem;}
+.step-title{font-size:1rem;font-weight:700;margin-bottom:0.3rem;}
+.step-desc{font-family:'JetBrains Mono',monospace;font-size:0.78rem;color:var(--muted);line-height:1.7;}
+.step-code{margin-top:0.5rem;background:rgba(0,0,0,0.3);border:1px solid var(--border);border-radius:8px;padding:0.6rem 0.9rem;font-family:'JetBrains Mono',monospace;font-size:0.75rem;}
+
+/* TABLE */
+.compare-table{width:100%;border-collapse:collapse;margin:1.5rem 0;font-family:'JetBrains Mono',monospace;font-size:0.8rem;}
+.compare-table th{background:var(--surface3);padding:0.75rem 1rem;text-align:left;font-size:0.65rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border);}
+.compare-table td{padding:0.75rem 1rem;border-bottom:1px solid rgba(255,255,255,0.03);}
+.compare-table tr:hover td{background:rgba(0,212,255,0.02);}
+.td-green{color:var(--accent3);}
+.td-blue{color:var(--accent);}
+.td-red{color:var(--accent4);}
+
+/* REALTIME DEMO */
+.mini-demo{background:var(--surface2);border:1px solid var(--border);border-radius:16px;padding:1.5rem;margin-top:1.5rem;}
+.mini-demo-title{font-family:'Orbitron',monospace;font-size:0.75rem;font-weight:700;color:var(--accent);margin-bottom:1rem;letter-spacing:0.1em;}
+.mini-controls{display:flex;gap:0.75rem;flex-wrap:wrap;align-items:flex-end;margin-bottom:1rem;}
+.mini-input{background:var(--surface);border:1px solid var(--muted);border-radius:8px;padding:0.5rem 0.75rem;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:0.85rem;outline:none;width:120px;}
+.mini-input:focus{border-color:var(--accent);}
+.mini-btn{background:var(--accent);border:none;border-radius:8px;padding:0.5rem 1.2rem;font-family:'Orbitron',monospace;font-size:0.7rem;font-weight:700;color:#000;cursor:pointer;transition:opacity 0.2s;}
+.mini-btn:hover{opacity:0.8;}
+.mini-result{font-family:'JetBrains Mono',monospace;font-size:0.8rem;background:rgba(0,0,0,0.2);border-radius:10px;padding:1rem;color:var(--muted);min-height:60px;line-height:1.8;}
+.mini-result .hl{color:var(--accent3);font-weight:700;}
+
+@media(max-width:600px){main{padding:1.5rem 1rem;}.fn-grid{grid-template-columns:1fr 1fr;}.nav-links{display:none;}}
+</style>
+</head>
+<body>
+<div class="bg-wrap"><div class="bg-grid"></div></div>
+<nav>
+  <div class="nav-logo"><a href="index.html">FEISTEL CIPHER</a></div>
+  <div class="nav-links">
+    <a href="index.html" class="nav-link">Home</a>
+    <a href="app.html" class="nav-link">App</a>
+    <a href="learn.html" class="nav-link active">Learn</a>
+    <a href="about.html" class="nav-link">About</a>
+  </div>
+  <div class="live-clock"><div class="live-dot"></div><span id="clock">00:00:00</span></div>
+</nav>
+
+<main>
+  <div class="s-label">// Knowledge Base</div>
+  <div class="page-title">LEARN THE CIPHER</div>
+  <div class="page-sub">Everything you need to understand how the Feistel Cipher works — from basics to every round function</div>
+
+  <!-- WHAT IS IT -->
+  <div class="section">
+    <div class="card">
+      <div class="card-body">
+        <div class="s-label">// 01 — Foundation</div>
+        <div class="s-title">What is the Feistel Cipher?</div>
+        <p class="s-text">
+          The Feistel Cipher is a <strong>symmetric-key block cipher construction</strong> invented by cryptographer <strong>Horst Feistel</strong> at IBM in the 1970s. It is one of the most important ideas in modern cryptography — the algorithm behind <strong>DES (Data Encryption Standard)</strong> and many other widely-used ciphers.
+        </p>
+        <p class="s-text">
+          What makes it remarkable: the cipher is <strong>guaranteed to be reversible</strong> (decryptable) even if the internal round function F is <em>not invertible</em>. This gives designers freedom to choose any F they like, as long as it produces consistent results.
+        </p>
+
+        <div class="flow-diagram">
+          <div class="flow-box fb-L"><div class="fb-label">Input</div><div class="fb-val">PLAINTEXT</div><div class="fb-sub">Your message</div></div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-box"><div class="fb-label">Step 1</div><div class="fb-val" style="color:var(--accent5)">SPLIT</div><div class="fb-sub">L₀ ∥ R₀</div></div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-box"><div class="fb-label">Step 2–N</div><div class="fb-val" style="color:var(--accent2)">ROUNDS</div><div class="fb-sub">Apply F + swap</div></div>
+          <div class="flow-arrow">→</div>
+          <div class="flow-box fb-out"><div class="fb-label">Output</div><div class="fb-val">CIPHERTEXT</div><div class="fb-sub">Encrypted data</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HOW IT WORKS -->
+  <div class="section">
+    <div class="card">
+      <div class="card-body">
+        <div class="s-label">// 02 — Mechanism</div>
+        <div class="s-title">How Each Round Works</div>
+        <p class="s-text">Each round of the Feistel cipher performs the same two operations, using a <strong>round-specific key</strong> and <strong>function F</strong>:</p>
+
+        <div class="formula-big">
+          <div class="formula-line">
+            <span class="f-L">L</span><span class="f-eq">ᵢ₊₁</span><span class="f-eq"> = </span><span class="f-R">R</span><span class="f-eq">ᵢ</span>
+            <span class="f-comment">← The new left half simply becomes the old right half</span>
+          </div>
+          <div class="formula-line">
+            <span class="f-R">R</span><span class="f-eq">ᵢ₊₁</span><span class="f-eq"> = </span><span class="f-L">L</span><span class="f-eq">ᵢ</span><span class="f-eq"> ⊕ </span><span class="f-F">F</span><span class="f-eq">(</span><span class="f-R">R</span><span class="f-eq">ᵢ</span><span class="f-eq">, </span><span class="f-K">Kᵢ</span><span class="f-eq">)</span>
+            <span class="f-comment">← New right = old left combined with F(R, Key)</span>
+          </div>
+        </div>
+
+        <div class="steps-list">
+          <div class="step-item">
+            <div class="step-bubble" style="border-color:var(--accent);color:var(--accent);">01</div>
+            <div class="step-content">
+              <div class="step-title">Split the Plaintext</div>
+              <div class="step-desc">The input (text or number) is divided into two equal halves: Left (L₀) and Right (R₀). If the input is odd-length, a padding character is added.</div>
+              <div class="step-code" style="color:var(--accent)">Input: "HELLO" → ASCII: [72,69,76,76,79,0] → L₀=[72,69,76], R₀=[76,79,0]</div>
+            </div>
+          </div>
+          <div class="step-item">
+            <div class="step-bubble" style="border-color:var(--accent2);color:var(--accent2);">02</div>
+            <div class="step-content">
+              <div class="step-title">Apply the Round Function F</div>
+              <div class="step-desc">The right half R is passed through function F along with the round key K. F can be addition, XOR, subtraction, modulo, or multiplication — it changes every round!</div>
+              <div class="step-code" style="color:var(--accent2)">F(R₀, K₁) where K₁=5, F=ADD → F(76, 5) = 81</div>
+            </div>
+          </div>
+          <div class="step-item">
+            <div class="step-bubble" style="border-color:var(--accent3);color:var(--accent3);">03</div>
+            <div class="step-content">
+              <div class="step-title">Combine &amp; Swap</div>
+              <div class="step-desc">The result of F is combined with L (XOR or addition), becoming the new R. The old R becomes the new L. The halves are now swapped, ready for the next round.</div>
+              <div class="step-code" style="color:var(--accent3)">L₁ = R₀ = 76 &nbsp;|&nbsp; R₁ = L₀ + F(R₀) = 72 + 81 = 153</div>
+            </div>
+          </div>
+          <div class="step-item">
+            <div class="step-bubble" style="border-color:var(--accent4);color:var(--accent4);">04</div>
+            <div class="step-content">
+              <div class="step-title">Repeat for N Rounds</div>
+              <div class="step-desc">Steps 2–3 repeat for every configured round. Each round uses a different function F and a different key value, making it progressively harder to break.</div>
+              <div class="step-code" style="color:var(--accent4)">Round 2: F=SUBTRACT, K=3 | Round 3: F=XOR, K=7 | ...</div>
+            </div>
+          </div>
+          <div class="step-item">
+            <div class="step-bubble" style="border-color:var(--accent5);color:var(--accent5);">05</div>
+            <div class="step-content">
+              <div class="step-title">Concatenate Final Output</div>
+              <div class="step-desc">After all rounds, the final L and R are concatenated to produce the ciphertext.</div>
+              <div class="step-code" style="color:var(--accent5)">Ciphertext = L_final ∥ R_final</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROUND FUNCTIONS -->
+  <div class="section">
+    <div class="card">
+      <div class="card-body">
+        <div class="s-label">// 03 — Round Functions</div>
+        <div class="s-title">Available Functions F</div>
+        <p class="s-text">In this application, each round can use a <strong>different function F</strong>. Using multiple different functions across rounds dramatically increases security. Here are all 5 supported functions:</p>
+        <div class="fn-grid">
+          <div class="fn-card" style="border-color:rgba(0,212,255,0.3);">
+            <div class="fn-card-icon">➕</div>
+            <div class="fn-card-name" style="color:var(--accent)">ADDITION</div>
+            <div class="fn-card-symbol" style="color:var(--accent)">+</div>
+            <div class="fn-card-desc">F(R, K) = R + K<br>Simple and fast.</div>
+            <div class="fn-card-example" style="color:var(--accent)">F(34, 5) = 39</div>
+          </div>
+          <div class="fn-card" style="border-color:rgba(255,107,53,0.3);">
+            <div class="fn-card-icon">➖</div>
+            <div class="fn-card-name" style="color:var(--accent4)">SUBTRACTION</div>
+            <div class="fn-card-symbol" style="color:var(--accent4)">−</div>
+            <div class="fn-card-desc">F(R, K) = R − K<br>Inverse of addition.</div>
+            <div class="fn-card-example" style="color:var(--accent4)">F(34, 5) = 29</div>
+          </div>
+          <div class="fn-card" style="border-color:rgba(124,58,255,0.3);">
+            <div class="fn-card-icon">⊕</div>
+            <div class="fn-card-name" style="color:var(--accent2)">XOR</div>
+            <div class="fn-card-symbol" style="color:var(--accent2)">⊕</div>
+            <div class="fn-card-desc">F(R, K) = R XOR K<br>Bitwise. Its own inverse!</div>
+            <div class="fn-card-example" style="color:var(--accent2)">F(34, 5) = 39</div>
+          </div>
+          <div class="fn-card" style="border-color:rgba(0,255,136,0.3);">
+            <div class="fn-card-icon">%</div>
+            <div class="fn-card-name" style="color:var(--accent3)">MODULO</div>
+            <div class="fn-card-symbol" style="color:var(--accent3)">%</div>
+            <div class="fn-card-desc">F(R, K) = R mod K<br>Wraps around key value.</div>
+            <div class="fn-card-example" style="color:var(--accent3)">F(34, 5) = 4</div>
+          </div>
+          <div class="fn-card" style="border-color:rgba(255,215,0,0.3);">
+            <div class="fn-card-icon">✕</div>
+            <div class="fn-card-name" style="color:var(--accent5)">MULTIPLY</div>
+            <div class="fn-card-symbol" style="color:var(--accent5)">×</div>
+            <div class="fn-card-desc">F(R, K) = R × K<br>Amplifies difference.</div>
+            <div class="fn-card-example" style="color:var(--accent5)">F(34, 5) = 170</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DECRYPTION -->
+  <div class="section">
+    <div class="card">
+      <div class="card-body">
+        <div class="s-label">// 04 — Decryption</div>
+        <div class="s-title">Why Decryption Works</div>
+        <p class="s-text">The most elegant property of the Feistel structure: <strong>decryption is identical to encryption, just with the rounds applied in reverse order</strong>. You don't need to "un-apply" F — you only reverse the round sequence.</p>
+
+        <div class="formula-big">
+          <div style="font-family:'JetBrains Mono',monospace;font-size:0.7rem;color:var(--muted);margin-bottom:1rem;">DECRYPTION per-round (same formula, reversed round order):</div>
+          <div class="formula-line">
+            <span class="f-R">R</span><span class="f-eq">ᵢ</span><span class="f-eq"> = </span><span class="f-L">L</span><span class="f-eq">ᵢ₊₁</span>
+            <span class="f-comment">← Recover old R from new L</span>
+          </div>
+          <div class="formula-line">
+            <span class="f-L">L</span><span class="f-eq">ᵢ</span><span class="f-eq"> = </span><span class="f-R">R</span><span class="f-eq">ᵢ₊₁</span><span class="f-eq"> − </span><span class="f-F">F</span><span class="f-eq">(</span><span class="f-L">L</span><span class="f-eq">ᵢ₊₁</span><span class="f-eq">, </span><span class="f-K">Kᵢ</span><span class="f-eq">)</span>
+            <span class="f-comment">← Recover old L by subtracting F result</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- COMPARISON TABLE -->
+  <div class="section">
+    <div class="card">
+      <div class="card-body">
+        <div class="s-label">// 05 — Properties</div>
+        <div class="s-title">Key Properties</div>
+        <table class="compare-table">
+          <thead><tr><th>Property</th><th>Value</th><th>Explanation</th></tr></thead>
+          <tbody>
+            <tr><td>Type</td><td class="td-blue">Symmetric Block Cipher</td><td>Same key for encrypt and decrypt</td></tr>
+            <tr><td>Invertibility</td><td class="td-green">Always Reversible</td><td>Even if F is not invertible</td></tr>
+            <tr><td>Rounds</td><td class="td-blue">1 to ∞</td><td>More rounds = more security</td></tr>
+            <tr><td>Round Functions</td><td class="td-blue">5 supported</td><td>ADD, SUB, XOR, MOD, MUL</td></tr>
+            <tr><td>Keys</td><td class="td-blue">One per round</td><td>Each round uses a different key</td></tr>
+            <tr><td>Input Types</td><td class="td-green">Text &amp; Numbers</td><td>Text converted via ASCII</td></tr>
+            <tr><td>Padding</td><td class="td-green">Auto-handled</td><td>Odd-length inputs padded to even</td></tr>
+            <tr><td>Real Cipher Basis</td><td class="td-blue">DES, CAST, Blowfish</td><td>Foundation for many real ciphers</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- QUICK DEMO -->
+  <div class="section">
+    <div class="card">
+      <div class="card-body">
+        <div class="s-label">// 06 — Quick Calculator</div>
+        <div class="s-title">Try a Single Round</div>
+        <div class="mini-demo">
+          <div class="mini-demo-title">SINGLE-ROUND CALCULATOR</div>
+          <div class="mini-controls">
+            <div>
+              <div style="font-family:'JetBrains Mono',monospace;font-size:0.6rem;color:var(--muted);margin-bottom:0.3rem;">L value</div>
+              <input type="number" class="mini-input" id="ml" value="12" placeholder="L">
+            </div>
+            <div>
+              <div style="font-family:'JetBrains Mono',monospace;font-size:0.6rem;color:var(--muted);margin-bottom:0.3rem;">R value</div>
+              <input type="number" class="mini-input" id="mr" value="34" placeholder="R">
+            </div>
+            <div>
+              <div style="font-family:'JetBrains Mono',monospace;font-size:0.6rem;color:var(--muted);margin-bottom:0.3rem;">Key K</div>
+              <input type="number" class="mini-input" id="mk" value="5" placeholder="Key">
+            </div>
+            <div>
+              <div style="font-family:'JetBrains Mono',monospace;font-size:0.6rem;color:var(--muted);margin-bottom:0.3rem;">Function F</div>
+              <select class="mini-input" id="mfn" style="width:auto;">
+                <option>ADD</option><option>SUBTRACT</option><option>XOR</option><option>MODULO</option><option>MULTIPLY</option>
+              </select>
+            </div>
+            <button class="mini-btn" onclick="calcMini()">COMPUTE</button>
+          </div>
+          <div class="mini-result" id="mini-result">Configure the values above and click COMPUTE to see the round calculation in real time.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+function tick(){document.getElementById('clock').textContent=new Date().toLocaleTimeString('en-GB');}
+tick();setInterval(tick,1000);
+
+function calcMini(){
+  const L=parseInt(document.getElementById('ml').value)||0;
+  const R=parseInt(document.getElementById('mr').value)||0;
+  const K=parseInt(document.getElementById('mk').value)||1;
+  const fn=document.getElementById('mfn').value;
+  let fVal;
+  switch(fn){
+    case 'ADD':fVal=R+K;break;
+    case 'SUBTRACT':fVal=R-K;break;
+    case 'XOR':fVal=R^K;break;
+    case 'MODULO':fVal=K!==0?((R%K+K)%K):R;break;
+    case 'MULTIPLY':fVal=R*K;break;
+    default:fVal=R+K;
+  }
+  const newL=R;
+  const newR=L+fVal;
+  document.getElementById('mini-result').innerHTML=`
+    <span style="color:var(--muted)">Step 1 →</span> F(R=${R}, K=${K}) using <strong style="color:var(--accent4)">${fn}</strong> = <span class="hl">${fVal}</span><br>
+    <span style="color:var(--muted)">Step 2 →</span> L_new = R_old = <span class="hl">${newL}</span><br>
+    <span style="color:var(--muted)">Step 3 →</span> R_new = L_old + F_result = ${L} + ${fVal} = <span class="hl">${newR}</span><br>
+    <span style="color:var(--muted)">Output →</span> L = <strong style="color:var(--accent)">${newL}</strong>, R = <strong style="color:var(--accent2)">${newR}</strong>
+  `;
+}
+</script>
+</body>
+</html>

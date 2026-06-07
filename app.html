@@ -1,0 +1,1146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Feistel Cipher — Application</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#02040a;--surface:#070e1c;--surface2:#0b1424;--surface3:#101d30;
+  --accent:#00d4ff;--accent2:#7c3aff;--accent3:#00ff88;--accent4:#ff6b35;--accent5:#ffd700;
+  --text:#f0f4ff;--muted:#4a6080;--muted2:#2a3d55;--border:rgba(0,212,255,0.1);
+  --border2:rgba(255,255,255,0.05);
+  --card-bg:rgba(7,14,28,0.9);
+}
+html{scroll-behavior:smooth;}
+body{font-family:'Space Grotesk',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+
+/* BACKGROUND */
+.bg-wrap{position:fixed;inset:0;z-index:0;pointer-events:none;}
+.bg-grid{inset:0;position:absolute;background-image:linear-gradient(rgba(0,212,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,212,255,0.03) 1px,transparent 1px);background-size:60px 60px;}
+.bg-orb{position:absolute;border-radius:50%;filter:blur(100px);}
+.orb1{width:500px;height:500px;background:rgba(0,212,255,0.05);top:-100px;right:-100px;}
+.orb2{width:400px;height:400px;background:rgba(124,58,255,0.06);bottom:-100px;left:-100px;}
+
+/* NAV */
+nav{
+  position:sticky;top:0;z-index:100;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0.85rem 2rem;
+  background:rgba(2,4,10,0.9);backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+}
+.nav-logo a{
+  font-family:'Orbitron',monospace;font-size:1rem;font-weight:700;color:var(--accent);
+  text-decoration:none;letter-spacing:0.1em;
+}
+.nav-links{display:flex;gap:0.5rem;}
+.nav-link{
+  font-family:'JetBrains Mono',monospace;font-size:0.72rem;letter-spacing:0.08em;
+  text-decoration:none;color:var(--muted);padding:0.4rem 0.9rem;border-radius:8px;
+  transition:all 0.2s;border:1px solid transparent;
+}
+.nav-link:hover,.nav-link.active{color:var(--accent);background:rgba(0,212,255,0.08);border-color:rgba(0,212,255,0.2);}
+.nav-right{display:flex;align-items:center;gap:0.75rem;}
+.live-clock{
+  font-family:'JetBrains Mono',monospace;font-size:0.7rem;color:var(--accent3);
+  background:rgba(0,255,136,0.07);border:1px solid rgba(0,255,136,0.2);
+  padding:0.3rem 0.75rem;border-radius:8px;display:flex;align-items:center;gap:0.5rem;
+}
+.live-dot{width:5px;height:5px;border-radius:50%;background:var(--accent3);animation:blink 1s infinite;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:0.2;}}
+
+/* MAIN LAYOUT */
+main{position:relative;z-index:1;padding:2rem;}
+
+.page-header{
+  text-align:center;padding:2rem 0 2.5rem;
+}
+.page-title{
+  font-family:'Orbitron',monospace;font-size:clamp(1.8rem,4vw,3rem);font-weight:900;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  margin-bottom:0.5rem;
+}
+.page-sub{font-family:'JetBrains Mono',monospace;font-size:0.82rem;color:var(--muted);}
+
+/* TABS */
+.tab-bar{
+  display:flex;gap:0.5rem;background:var(--surface2);border:1px solid var(--border);
+  border-radius:16px;padding:0.4rem;max-width:500px;margin:0 auto 2.5rem;
+}
+.tab-btn{
+  flex:1;padding:0.75rem;border:none;border-radius:12px;cursor:pointer;
+  font-family:'Orbitron',monospace;font-size:0.75rem;font-weight:700;letter-spacing:0.05em;
+  background:transparent;color:var(--muted);transition:all 0.3s;
+}
+.tab-btn.active{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 4px 20px rgba(0,212,255,0.3);}
+
+.tab-panel{display:none;}
+.tab-panel.active{display:block;}
+
+/* CARD */
+.card{
+  background:var(--card-bg);border:1px solid var(--border2);
+  border-radius:20px;backdrop-filter:blur(20px);
+  overflow:hidden;
+}
+.card-header{
+  padding:1.25rem 1.75rem;border-bottom:1px solid var(--border2);
+  display:flex;align-items:center;gap:0.75rem;
+}
+.card-icon{
+  width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1rem;
+}
+.card-title{font-family:'Orbitron',monospace;font-size:0.85rem;font-weight:700;letter-spacing:0.08em;}
+.card-body{padding:1.75rem;}
+
+/* FORM ELEMENTS */
+.field-group{margin-bottom:1.5rem;}
+.field-label{
+  display:block;font-family:'JetBrains Mono',monospace;font-size:0.65rem;
+  letter-spacing:0.15em;text-transform:uppercase;color:var(--muted);margin-bottom:0.5rem;
+}
+.field-label span{color:var(--accent);margin-left:0.3rem;}
+.field-input{
+  width:100%;background:var(--surface3);border:1px solid var(--muted2);
+  border-radius:12px;padding:0.85rem 1.1rem;
+  color:var(--text);font-family:'JetBrains Mono',monospace;font-size:0.95rem;
+  outline:none;transition:border-color 0.2s,box-shadow 0.2s;
+}
+.field-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,212,255,0.1);}
+.field-input::placeholder{color:var(--muted);}
+textarea.field-input{resize:vertical;min-height:80px;}
+
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:1rem;}
+.field-row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem;}
+
+/* ROUNDS CONFIG */
+.rounds-config{
+  background:var(--surface3);border:1px solid var(--border);
+  border-radius:16px;padding:1.5rem;margin-bottom:1.5rem;
+}
+.rounds-header{
+  display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;
+}
+.rounds-title{
+  font-family:'Orbitron',monospace;font-size:0.75rem;font-weight:700;color:var(--accent);
+  letter-spacing:0.1em;
+}
+.rounds-count{
+  font-family:'JetBrains Mono',monospace;font-size:0.7rem;color:var(--muted);
+  background:rgba(0,212,255,0.08);border:1px solid rgba(0,212,255,0.15);
+  padding:0.2rem 0.7rem;border-radius:6px;
+}
+.round-item{
+  display:grid;grid-template-columns:auto 1fr 1fr auto;gap:0.75rem;align-items:center;
+  background:rgba(0,0,0,0.2);border:1px solid var(--border);border-radius:12px;
+  padding:0.85rem 1rem;margin-bottom:0.6rem;
+  transition:border-color 0.2s;
+}
+.round-item:last-child{margin-bottom:0;}
+.round-item.active-round{border-color:var(--accent3);background:rgba(0,255,136,0.04);}
+.round-num{
+  font-family:'Orbitron',monospace;font-size:0.7rem;font-weight:700;
+  color:var(--accent2);min-width:28px;text-align:center;
+}
+.round-select{
+  background:var(--surface);border:1px solid var(--muted2);border-radius:8px;
+  padding:0.5rem 0.75rem;color:var(--text);font-family:'JetBrains Mono',monospace;
+  font-size:0.8rem;outline:none;cursor:pointer;
+  transition:border-color 0.2s;
+}
+.round-select:focus{border-color:var(--accent);}
+.round-key-input{
+  background:var(--surface);border:1px solid var(--muted2);border-radius:8px;
+  padding:0.5rem 0.75rem;color:var(--text);font-family:'JetBrains Mono',monospace;
+  font-size:0.8rem;outline:none;width:100%;
+  transition:border-color 0.2s;
+}
+.round-key-input:focus{border-color:var(--accent);}
+.round-delete{
+  background:rgba(255,107,53,0.1);border:1px solid rgba(255,107,53,0.2);
+  color:var(--accent4);border-radius:8px;width:30px;height:30px;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:0.8rem;
+  transition:all 0.2s;flex-shrink:0;
+}
+.round-delete:hover{background:rgba(255,107,53,0.2);}
+
+.add-round-btn{
+  width:100%;background:rgba(0,212,255,0.05);border:1px dashed rgba(0,212,255,0.2);
+  border-radius:12px;padding:0.8rem;color:var(--accent);
+  font-family:'JetBrains Mono',monospace;font-size:0.8rem;cursor:pointer;
+  transition:all 0.2s;display:flex;align-items:center;justify-content:center;gap:0.5rem;
+  margin-top:0.75rem;
+}
+.add-round-btn:hover{background:rgba(0,212,255,0.1);border-color:rgba(0,212,255,0.4);}
+
+/* FUNCTION LEGEND */
+.fn-legend{
+  display:flex;flex-wrap:wrap;gap:0.5rem;margin-bottom:1.5rem;
+}
+.fn-chip{
+  font-family:'JetBrains Mono',monospace;font-size:0.65rem;
+  padding:0.3rem 0.8rem;border-radius:6px;border:1px solid;
+}
+.fn-add{color:#00d4ff;background:rgba(0,212,255,0.08);border-color:rgba(0,212,255,0.2);}
+.fn-sub{color:#ff6b35;background:rgba(255,107,53,0.08);border-color:rgba(255,107,53,0.2);}
+.fn-xor{color:#7c3aff;background:rgba(124,58,255,0.08);border-color:rgba(124,58,255,0.2);}
+.fn-mod{color:#00ff88;background:rgba(0,255,136,0.08);border-color:rgba(0,255,136,0.2);}
+.fn-mul{color:#ffd700;background:rgba(255,215,0,0.08);border-color:rgba(255,215,0,0.2);}
+
+/* BUTTONS */
+.btn-run{
+  width:100%;background:linear-gradient(135deg,var(--accent),var(--accent2));
+  border:none;border-radius:14px;padding:1.1rem;
+  font-family:'Orbitron',monospace;font-size:0.9rem;font-weight:700;letter-spacing:0.1em;
+  color:#fff;cursor:pointer;transition:all 0.3s;
+  box-shadow:0 0 30px rgba(0,212,255,0.15);
+}
+.btn-run:hover{transform:translateY(-2px);box-shadow:0 10px 40px rgba(0,212,255,0.35);}
+.btn-run:active{transform:translateY(0);}
+
+.btn-reset{
+  background:rgba(255,107,53,0.08);border:1px solid rgba(255,107,53,0.2);
+  border-radius:12px;padding:0.6rem 1.2rem;
+  font-family:'JetBrains Mono',monospace;font-size:0.75rem;color:var(--accent4);
+  cursor:pointer;transition:all 0.2s;
+}
+.btn-reset:hover{background:rgba(255,107,53,0.15);}
+
+/* LAYOUT GRID */
+.app-grid{display:grid;grid-template-columns:420px 1fr;gap:1.5rem;max-width:1400px;margin:0 auto;}
+
+/* VISUALIZATION PANEL */
+.viz-panel{display:flex;flex-direction:column;gap:1.5rem;}
+
+/* STATUS BAR */
+.status-bar{
+  background:var(--surface2);border:1px solid var(--border);border-radius:14px;
+  padding:1rem 1.5rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;
+}
+.status-item{text-align:center;}
+.status-val{font-family:'Orbitron',monospace;font-size:1rem;font-weight:700;}
+.status-lbl{font-family:'JetBrains Mono',monospace;font-size:0.55rem;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase;margin-top:0.15rem;}
+.status-divider{width:1px;height:40px;background:var(--border);}
+
+/* RESULT BOX */
+.result-box{
+  background:linear-gradient(135deg,rgba(0,212,255,0.05),rgba(124,58,255,0.05));
+  border:1px solid rgba(0,212,255,0.2);border-radius:16px;padding:1.5rem;
+  display:none;
+}
+.result-box.show{display:block;animation:slideIn 0.4s ease;}
+@keyframes slideIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+.result-label{font-family:'JetBrains Mono',monospace;font-size:0.6rem;letter-spacing:0.2em;text-transform:uppercase;color:var(--muted);margin-bottom:0.4rem;}
+.result-value{font-family:'Orbitron',monospace;font-size:1.6rem;font-weight:700;word-break:break-all;line-height:1.2;}
+.result-copy{
+  background:rgba(0,212,255,0.08);border:1px solid rgba(0,212,255,0.2);
+  border-radius:8px;padding:0.4rem 0.8rem;font-family:'JetBrains Mono',monospace;font-size:0.65rem;
+  color:var(--accent);cursor:pointer;transition:all 0.2s;margin-top:0.75rem;display:inline-flex;align-items:center;gap:0.4rem;
+}
+.result-copy:hover{background:rgba(0,212,255,0.15);}
+
+/* ROUNDS VISUALIZATION */
+.rounds-viz{display:flex;flex-direction:column;gap:0.75rem;}
+
+.round-viz-item{
+  background:var(--surface2);border:1px solid var(--border2);border-radius:14px;
+  overflow:hidden;transition:all 0.4s;
+}
+.round-viz-item.processing{border-color:var(--accent3);box-shadow:0 0 20px rgba(0,255,136,0.1);}
+.round-viz-item.done{border-color:rgba(0,212,255,0.3);}
+.round-viz-item.pending{opacity:0.4;}
+
+.rviz-header{
+  padding:0.75rem 1.25rem;display:flex;align-items:center;gap:0.75rem;
+  border-bottom:1px solid var(--border2);
+  cursor:pointer;
+}
+.rviz-round-badge{
+  font-family:'Orbitron',monospace;font-size:0.65rem;font-weight:700;
+  background:rgba(124,58,255,0.15);color:var(--accent2);
+  border:1px solid rgba(124,58,255,0.25);padding:0.2rem 0.6rem;border-radius:6px;
+}
+.rviz-fn-badge{
+  font-family:'JetBrains Mono',monospace;font-size:0.7rem;
+  padding:0.2rem 0.6rem;border-radius:6px;
+}
+.rviz-title{font-family:'JetBrains Mono',monospace;font-size:0.75rem;color:var(--text);flex:1;}
+.rviz-status{font-size:0.85rem;}
+.rviz-toggle{color:var(--muted);font-size:0.7rem;transition:transform 0.2s;}
+.rviz-toggle.open{transform:rotate(180deg);}
+
+.rviz-body{padding:1.25rem;display:none;}
+.rviz-body.open{display:block;}
+
+/* ROUND STEP DISPLAY */
+.rviz-halves{
+  display:grid;grid-template-columns:1fr auto 1fr;gap:0.75rem;align-items:center;margin-bottom:1rem;
+}
+.half-display{
+  background:rgba(0,0,0,0.2);border-radius:12px;padding:1rem;text-align:center;
+  border:1px solid var(--border2);
+}
+.half-lbl{font-family:'JetBrains Mono',monospace;font-size:0.55rem;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:0.3rem;}
+.half-val{font-family:'Orbitron',monospace;font-size:1.2rem;font-weight:700;}
+.half-sub{font-family:'JetBrains Mono',monospace;font-size:0.6rem;color:var(--muted);margin-top:0.2rem;}
+.half-L .half-val{color:var(--accent);}
+.half-R .half-val{color:var(--accent2);}
+.half-arrow{text-align:center;font-size:1.2rem;color:var(--accent4);}
+
+.formula-strip{
+  background:rgba(0,0,0,0.3);border:1px solid var(--border);border-radius:10px;
+  padding:0.75rem 1rem;font-family:'JetBrains Mono',monospace;font-size:0.78rem;color:var(--muted);
+  margin-bottom:0.75rem;
+}
+.formula-strip .hl{color:var(--accent3);}
+
+.step-calc{
+  display:flex;flex-direction:column;gap:0.4rem;font-family:'JetBrains Mono',monospace;font-size:0.75rem;color:var(--muted);
+  background:rgba(0,0,0,0.15);border-radius:10px;padding:0.75rem 1rem;
+}
+.step-calc .calc-line{display:flex;gap:0.5rem;}
+.step-calc .calc-val{color:var(--text);}
+.step-calc .calc-result{color:var(--accent3);font-weight:700;}
+
+/* LOG */
+.log-panel{background:var(--surface2);border:1px solid var(--border);border-radius:14px;overflow:hidden;}
+.log-header{padding:0.75rem 1.25rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.log-title{font-family:'Orbitron',monospace;font-size:0.7rem;color:var(--accent);font-weight:700;letter-spacing:0.1em;display:flex;align-items:center;gap:0.5rem;}
+.log-clear{font-family:'JetBrains Mono',monospace;font-size:0.6rem;color:var(--muted);cursor:pointer;background:none;border:none;padding:0.2rem 0.5rem;border-radius:4px;transition:color 0.2s;}
+.log-clear:hover{color:var(--accent4);}
+.log-scroll{height:200px;overflow-y:auto;padding:0.75rem;scrollbar-width:thin;scrollbar-color:var(--muted2) transparent;}
+.log-entry{
+  font-family:'JetBrains Mono',monospace;font-size:0.72rem;padding:0.4rem 0.6rem;
+  border-radius:6px;margin-bottom:0.3rem;display:flex;gap:0.75rem;align-items:baseline;
+  animation:logIn 0.3s ease;
+}
+@keyframes logIn{from{opacity:0;transform:translateX(-5px);}to{opacity:1;transform:translateX(0);}}
+.log-time{color:var(--muted);flex-shrink:0;font-size:0.65rem;}
+.log-type{padding:0.1rem 0.4rem;border-radius:3px;font-size:0.6rem;font-weight:700;letter-spacing:0.05em;flex-shrink:0;}
+.log-text{color:var(--text);}
+.lt-info{background:rgba(0,212,255,0.1);color:var(--accent);}
+.lt-step{background:rgba(124,58,255,0.1);color:var(--accent2);}
+.lt-ok{background:rgba(0,255,136,0.1);color:var(--accent3);}
+.lt-err{background:rgba(255,107,53,0.1);color:var(--accent4);}
+
+/* PROGRESS BAR */
+.progress-wrap{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:0.75rem 1rem;display:none;}
+.progress-wrap.show{display:block;}
+.progress-label{font-family:'JetBrains Mono',monospace;font-size:0.65rem;color:var(--muted);margin-bottom:0.5rem;display:flex;justify-content:space-between;}
+.progress-bar{height:4px;background:var(--muted2);border-radius:2px;overflow:hidden;}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent3));border-radius:2px;transition:width 0.3s ease;width:0%;}
+
+/* INFO TOOLTIP */
+.info-tip{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:14px;height:14px;border-radius:50%;background:rgba(0,212,255,0.15);
+  color:var(--accent);font-size:0.5rem;cursor:help;
+  border:1px solid rgba(0,212,255,0.25);margin-left:0.3rem;
+  position:relative;
+}
+.info-tip:hover::after{
+  content:attr(data-tip);
+  position:absolute;bottom:120%;left:50%;transform:translateX(-50%);
+  background:var(--surface3);border:1px solid var(--border);border-radius:8px;
+  padding:0.5rem 0.75rem;font-family:'JetBrains Mono',monospace;font-size:0.65rem;
+  color:var(--text);white-space:nowrap;z-index:100;pointer-events:none;
+}
+
+/* DECRYPT SPECIFIC */
+.decrypt-info{
+  background:rgba(255,107,53,0.05);border:1px solid rgba(255,107,53,0.15);
+  border-radius:12px;padding:1rem 1.25rem;margin-bottom:1.5rem;
+  font-family:'JetBrains Mono',monospace;font-size:0.75rem;color:var(--muted);line-height:1.7;
+}
+.decrypt-info strong{color:var(--accent4);}
+
+/* BINARY PREVIEW */
+.binary-row{
+  display:flex;flex-wrap:wrap;gap:0.3rem;margin-top:0.5rem;
+  font-family:'JetBrains Mono',monospace;font-size:0.65rem;
+}
+.bin-byte{
+  background:rgba(0,212,255,0.05);border:1px solid var(--border);
+  border-radius:4px;padding:0.1rem 0.35rem;color:var(--accent);
+}
+
+/* RESPONSIVE */
+@media(max-width:1100px){
+  .app-grid{grid-template-columns:1fr;}
+}
+@media(max-width:600px){
+  main{padding:1rem;}
+  .field-row,.field-row-3{grid-template-columns:1fr;}
+  nav{padding:0.75rem 1rem;}
+  .nav-links{display:none;}
+}
+</style>
+</head>
+<body>
+<div class="bg-wrap"><div class="bg-grid"></div><div class="bg-orb orb1"></div><div class="bg-orb orb2"></div></div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo"><a href="index.html">FEISTEL CIPHER</a></div>
+  <div class="nav-links">
+    <a href="index.html" class="nav-link">Home</a>
+    <a href="app.html" class="nav-link active">App</a>
+    <a href="learn.html" class="nav-link">Learn</a>
+    <a href="about.html" class="nav-link">About</a>
+  </div>
+  <div class="nav-right">
+    <div class="live-clock"><div class="live-dot"></div><span id="clock">00:00:00</span><span id="dateStr"></span></div>
+  </div>
+</nav>
+
+<main>
+  <div class="page-header">
+    <div class="page-title">CIPHER LABORATORY</div>
+    <div class="page-sub">Encrypt &amp; Decrypt with full round-by-round visibility · Any text or number · Unlimited rounds</div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab('encrypt',this)">🔒 ENCRYPT</button>
+    <button class="tab-btn" onclick="switchTab('decrypt',this)">🔓 DECRYPT</button>
+  </div>
+
+  <!-- ═══════════════ ENCRYPT ═══════════════ -->
+  <div id="tab-encrypt" class="tab-panel active">
+    <div class="app-grid">
+      <!-- LEFT: INPUT -->
+      <div>
+        <div class="card" style="margin-bottom:1rem;">
+          <div class="card-header">
+            <div class="card-icon" style="background:rgba(0,212,255,0.1);">📝</div>
+            <div class="card-title">INPUT CONFIGURATION</div>
+          </div>
+          <div class="card-body">
+            <div class="field-group">
+              <label class="field-label">Plaintext Input <span>*</span>
+                <span class="info-tip" data-tip="Any text or number — letters, words, digits">?</span>
+              </label>
+              <input type="text" class="field-input" id="enc-input" placeholder="e.g. HELLO or 1234 or NikhilRana" value="HELLO">
+            </div>
+            <div class="field-group">
+              <label class="field-label">Input Type</label>
+              <div style="display:flex;gap:0.5rem;">
+                <label style="display:flex;align-items:center;gap:0.4rem;font-family:'JetBrains Mono',monospace;font-size:0.75rem;cursor:pointer;color:var(--muted);">
+                  <input type="radio" name="inputType" value="text" checked onchange="updateInputType()"> Text/Letters
+                </label>
+                <label style="display:flex;align-items:center;gap:0.4rem;font-family:'JetBrains Mono',monospace;font-size:0.75rem;cursor:pointer;color:var(--muted);">
+                  <input type="radio" name="inputType" value="number" onchange="updateInputType()"> Number only
+                </label>
+              </div>
+            </div>
+            <div id="ascii-preview" style="display:none;margin-bottom:1rem;">
+              <div class="field-label">ASCII Values Preview</div>
+              <div class="binary-row" id="ascii-vals"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ROUNDS CONFIG -->
+        <div class="card" style="margin-bottom:1rem;">
+          <div class="card-header">
+            <div class="card-icon" style="background:rgba(124,58,255,0.1);">⚙️</div>
+            <div class="card-title">ROUNDS CONFIGURATION</div>
+          </div>
+          <div class="card-body">
+            <div class="fn-legend">
+              <span class="fn-chip fn-add">ADD (+)</span>
+              <span class="fn-chip fn-sub">SUBTRACT (−)</span>
+              <span class="fn-chip fn-xor">XOR (⊕)</span>
+              <span class="fn-chip fn-mod">MODULO (%)</span>
+              <span class="fn-chip fn-mul">MULTIPLY (×)</span>
+            </div>
+            <p style="font-family:'JetBrains Mono',monospace;font-size:0.7rem;color:var(--muted);margin-bottom:1rem;line-height:1.6;">
+              Each round uses a <strong style="color:var(--accent)">different function F</strong> and a <strong style="color:var(--accent2)">unique key</strong>. Add as many rounds as you like.
+            </p>
+            <div id="rounds-list"></div>
+            <button class="add-round-btn" onclick="addRound('enc')">+ Add Round</button>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:0.75rem;align-items:center;">
+          <button class="btn-run" onclick="runEncrypt()">⚡ RUN ENCRYPTION</button>
+          <button class="btn-reset" onclick="resetEncrypt()">↺ Reset</button>
+        </div>
+      </div>
+
+      <!-- RIGHT: VISUALIZATION -->
+      <div class="viz-panel">
+        <!-- Status -->
+        <div class="status-bar">
+          <div class="status-item">
+            <div class="status-val" id="s-rounds" style="color:var(--accent)">—</div>
+            <div class="status-lbl">Total Rounds</div>
+          </div>
+          <div class="status-divider"></div>
+          <div class="status-item">
+            <div class="status-val" id="s-input" style="color:var(--accent2)">—</div>
+            <div class="status-lbl">Input Length</div>
+          </div>
+          <div class="status-divider"></div>
+          <div class="status-item">
+            <div class="status-val" id="s-time" style="color:var(--accent3)">—</div>
+            <div class="status-lbl">Calc Time</div>
+          </div>
+          <div class="status-divider"></div>
+          <div class="status-item">
+            <div class="status-val" id="s-ops" style="color:var(--accent5)">—</div>
+            <div class="status-lbl">Operations</div>
+          </div>
+        </div>
+
+        <!-- Progress -->
+        <div class="progress-wrap" id="enc-progress">
+          <div class="progress-label"><span id="prog-label">Processing...</span><span id="prog-pct">0%</span></div>
+          <div class="progress-bar"><div class="progress-fill" id="prog-fill"></div></div>
+        </div>
+
+        <!-- Result -->
+        <div class="result-box" id="enc-result">
+          <div class="result-label">🔒 ENCRYPTED OUTPUT (CIPHERTEXT)</div>
+          <div class="result-value" id="enc-result-val" style="color:var(--accent3)">—</div>
+          <div style="margin-top:0.5rem;font-family:'JetBrains Mono',monospace;font-size:0.7rem;color:var(--muted);">
+            L_final: <span id="enc-Lfinal" style="color:var(--accent)">—</span> &nbsp;|&nbsp; R_final: <span id="enc-Rfinal" style="color:var(--accent2)">—</span>
+          </div>
+          <button class="result-copy" onclick="copyResult('enc')">📋 Copy Ciphertext</button>
+          <button class="result-copy" onclick="sendToDecrypt()" style="margin-left:0.5rem;color:var(--accent4);border-color:rgba(255,107,53,0.25);">→ Send to Decrypt</button>
+        </div>
+
+        <!-- Rounds Visualization -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-icon" style="background:rgba(0,255,136,0.1);">🔄</div>
+            <div class="card-title">ROUND-BY-ROUND VISUALIZATION</div>
+          </div>
+          <div class="card-body" style="padding:1rem;">
+            <div id="rounds-viz" class="rounds-viz">
+              <div style="text-align:center;padding:3rem;font-family:'JetBrains Mono',monospace;font-size:0.8rem;color:var(--muted);">
+                ↑ Configure inputs and click <strong style="color:var(--accent)">RUN ENCRYPTION</strong> to see real-time round processing
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Log -->
+        <div class="log-panel">
+          <div class="log-header">
+            <div class="log-title"><div class="live-dot"></div>EXECUTION LOG</div>
+            <button class="log-clear" onclick="clearLog('enc')">Clear</button>
+          </div>
+          <div class="log-scroll" id="enc-log"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ DECRYPT ═══════════════ -->
+  <div id="tab-decrypt" class="tab-panel">
+    <div class="app-grid">
+      <!-- LEFT -->
+      <div>
+        <div class="card" style="margin-bottom:1rem;">
+          <div class="card-header">
+            <div class="card-icon" style="background:rgba(255,107,53,0.1);">🔓</div>
+            <div class="card-title">DECRYPT INPUT</div>
+          </div>
+          <div class="card-body">
+            <div class="decrypt-info">
+              <strong>How Decryption Works:</strong> Feistel decryption uses the exact same structure as encryption — but applies the rounds in <strong>reverse order</strong> with the same keys and functions. The round function F doesn't need to be invertible!
+            </div>
+            <div class="field-group">
+              <label class="field-label">Ciphertext to Decrypt <span>*</span></label>
+              <input type="text" class="field-input" id="dec-input" placeholder="Paste ciphertext here">
+            </div>
+            <div class="field-group">
+              <label class="field-label">Original Input Type</label>
+              <div style="display:flex;gap:0.5rem;">
+                <label style="display:flex;align-items:center;gap:0.4rem;font-family:'JetBrains Mono',monospace;font-size:0.75rem;cursor:pointer;color:var(--muted);">
+                  <input type="radio" name="decType" value="text" checked> Text/Letters
+                </label>
+                <label style="display:flex;align-items:center;gap:0.4rem;font-family:'JetBrains Mono',monospace;font-size:0.75rem;cursor:pointer;color:var(--muted);">
+                  <input type="radio" name="decType" value="number"> Number only
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:1rem;">
+          <div class="card-header">
+            <div class="card-icon" style="background:rgba(124,58,255,0.1);">⚙️</div>
+            <div class="card-title">ROUNDS (Same as Encryption)</div>
+          </div>
+          <div class="card-body">
+            <p style="font-family:'JetBrains Mono',monospace;font-size:0.7rem;color:var(--muted);margin-bottom:1rem;line-height:1.6;">
+              Enter the same rounds, functions and keys used during encryption — they will be automatically applied in reverse.
+            </p>
+            <div id="dec-rounds-list"></div>
+            <button class="add-round-btn" onclick="addRound('dec')">+ Add Round</button>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:0.75rem;align-items:center;">
+          <button class="btn-run" style="background:linear-gradient(135deg,var(--accent4),#ff3366);" onclick="runDecrypt()">🔓 RUN DECRYPTION</button>
+          <button class="btn-reset" onclick="resetDecrypt()">↺ Reset</button>
+        </div>
+      </div>
+
+      <!-- RIGHT -->
+      <div class="viz-panel">
+        <div class="status-bar">
+          <div class="status-item">
+            <div class="status-val" id="ds-rounds" style="color:var(--accent4)">—</div>
+            <div class="status-lbl">Rounds (Reversed)</div>
+          </div>
+          <div class="status-divider"></div>
+          <div class="status-item">
+            <div class="status-val" id="ds-time" style="color:var(--accent3)">—</div>
+            <div class="status-lbl">Calc Time</div>
+          </div>
+          <div class="status-divider"></div>
+          <div class="status-item">
+            <div class="status-val" id="ds-ops" style="color:var(--accent5)">—</div>
+            <div class="status-lbl">Operations</div>
+          </div>
+        </div>
+
+        <div class="result-box" id="dec-result">
+          <div class="result-label">🔓 DECRYPTED OUTPUT (PLAINTEXT)</div>
+          <div class="result-value" id="dec-result-val" style="color:var(--accent4)">—</div>
+          <button class="result-copy" style="color:var(--accent4);border-color:rgba(255,107,53,0.25);" onclick="copyResult('dec')">📋 Copy Plaintext</button>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-icon" style="background:rgba(255,107,53,0.1);">🔄</div>
+            <div class="card-title">DECRYPTION ROUNDS (REVERSED)</div>
+          </div>
+          <div class="card-body" style="padding:1rem;">
+            <div id="dec-rounds-viz" class="rounds-viz">
+              <div style="text-align:center;padding:3rem;font-family:'JetBrains Mono',monospace;font-size:0.8rem;color:var(--muted);">
+                ↑ Enter ciphertext and configure rounds, then click <strong style="color:var(--accent4)">RUN DECRYPTION</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="log-panel">
+          <div class="log-header">
+            <div class="log-title"><div class="live-dot" style="background:var(--accent4)"></div>DECRYPTION LOG</div>
+            <button class="log-clear" onclick="clearLog('dec')">Clear</button>
+          </div>
+          <div class="log-scroll" id="dec-log"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+// ═══════════════════════════════════
+// CLOCK
+// ═══════════════════════════════════
+function tick(){
+  const n=new Date();
+  document.getElementById('clock').textContent=n.toLocaleTimeString('en-GB');
+  document.getElementById('dateStr').textContent=' · '+n.toLocaleDateString('en-GB');
+}
+tick();setInterval(tick,1000);
+
+// ═══════════════════════════════════
+// TABS
+// ═══════════════════════════════════
+function switchTab(name,btn){
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ═══════════════════════════════════
+// ROUNDS MANAGEMENT
+// ═══════════════════════════════════
+const FUNCS=['ADD','SUBTRACT','XOR','MODULO','MULTIPLY'];
+const FUNC_LABELS={'ADD':'+ ADD','SUBTRACT':'− SUB','XOR':'⊕ XOR','MODULO':'% MOD','MULTIPLY':'× MUL'};
+const FUNC_COLORS={'ADD':'fn-add','SUBTRACT':'fn-sub','XOR':'fn-xor','MODULO':'fn-mod','MULTIPLY':'fn-mul'};
+
+let encRounds=[
+  {fn:'ADD',key:5},
+  {fn:'SUBTRACT',key:3},
+  {fn:'XOR',key:7}
+];
+let decRounds=[
+  {fn:'ADD',key:5},
+  {fn:'SUBTRACT',key:3},
+  {fn:'XOR',key:7}
+];
+
+function renderRounds(mode){
+  const rounds = mode==='enc' ? encRounds : decRounds;
+  const container = document.getElementById(mode==='enc'?'rounds-list':'dec-rounds-list');
+  container.innerHTML='';
+  rounds.forEach((r,i)=>{
+    const div=document.createElement('div');
+    div.className='round-item';
+    div.id=`${mode}-round-${i}`;
+    div.innerHTML=`
+      <div class="round-num">R${i+1}</div>
+      <select class="round-select" onchange="updateRound('${mode}',${i},'fn',this.value)">
+        ${FUNCS.map(f=>`<option value="${f}" ${r.fn===f?'selected':''}>${FUNC_LABELS[f]}</option>`).join('')}
+      </select>
+      <input type="number" class="round-key-input" placeholder="Key value" value="${r.key}"
+        onchange="updateRound('${mode}',${i},'key',parseInt(this.value)||1)"
+        oninput="updateRound('${mode}',${i},'key',parseInt(this.value)||1)">
+      <div class="round-delete" onclick="removeRound('${mode}',${i})">✕</div>
+    `;
+    container.appendChild(div);
+  });
+}
+
+function addRound(mode){
+  const rounds = mode==='enc' ? encRounds : decRounds;
+  const fnCycle=FUNCS[rounds.length % FUNCS.length];
+  rounds.push({fn:fnCycle, key: Math.floor(Math.random()*10)+1});
+  renderRounds(mode);
+}
+
+function removeRound(mode,i){
+  const rounds = mode==='enc' ? encRounds : decRounds;
+  if(rounds.length===1){addLog(mode,'err','Must have at least 1 round');return;}
+  rounds.splice(i,1);
+  renderRounds(mode);
+}
+
+function updateRound(mode,i,field,val){
+  const rounds = mode==='enc' ? encRounds : decRounds;
+  rounds[i][field]=val;
+}
+
+renderRounds('enc');
+renderRounds('dec');
+
+// ═══════════════════════════════════
+// INPUT TYPE / ASCII PREVIEW
+// ═══════════════════════════════════
+function updateInputType(){
+  const isText = document.querySelector('input[name="inputType"]:checked').value === 'text';
+  const preview = document.getElementById('ascii-preview');
+  if(isText){
+    preview.style.display='block';
+    updateAsciiPreview();
+  } else {
+    preview.style.display='none';
+  }
+}
+
+function updateAsciiPreview(){
+  const val = document.getElementById('enc-input').value;
+  const container = document.getElementById('ascii-vals');
+  container.innerHTML='';
+  val.split('').forEach(c=>{
+    const span=document.createElement('span');
+    span.className='bin-byte';
+    span.textContent=`${c}:${c.charCodeAt(0)}`;
+    container.appendChild(span);
+  });
+}
+
+document.getElementById('enc-input').addEventListener('input',()=>{
+  const isText = document.querySelector('input[name="inputType"]:checked').value === 'text';
+  if(isText) updateAsciiPreview();
+});
+
+// ═══════════════════════════════════
+// FEISTEL ROUND FUNCTIONS
+// ═══════════════════════════════════
+function applyFn(R, key, fn){
+  switch(fn){
+    case 'ADD':      return R + key;
+    case 'SUBTRACT': return R - key;
+    case 'XOR':      return R ^ key;
+    case 'MODULO':   return (key!==0) ? ((R % key + key) % key) : R;
+    case 'MULTIPLY': return R * key;
+    default:         return R + key;
+  }
+}
+
+function reverseFn(val, key, fn){
+  // For decryption, invert the operation where possible
+  switch(fn){
+    case 'ADD':      return val - key;
+    case 'SUBTRACT': return val + key;
+    case 'XOR':      return val ^ key;
+    case 'MODULO':   return val; // mod is not invertible; just pass through (approximate)
+    case 'MULTIPLY': return (key!==0) ? Math.round(val / key) : val;
+    default:         return val - key;
+  }
+}
+
+// ═══════════════════════════════════
+// TEXT <-> NUMBERS
+// ═══════════════════════════════════
+// Each char is zero-padded to exactly 3 digits (e.g. 'A'→065, '1'→049, ' '→032)
+// so that packing and unpacking chunk boundaries always align correctly,
+// regardless of whether the input contains letters, digits, or symbols.
+function textToNums(str){
+  return str.split('').map(c=>parseInt(c.charCodeAt(0).toString().padStart(3,'0')));
+}
+function numsToText(nums){
+  return nums.map(n=>String.fromCharCode(Math.max(0,Math.min(1114111,Math.round(n))))).join('');
+}
+
+// ═══════════════════════════════════
+// LOG
+// ═══════════════════════════════════
+function addLog(mode, type, msg){
+  const now=new Date().toLocaleTimeString('en-GB');
+  const log=document.getElementById(mode+'-log');
+  const entry=document.createElement('div');
+  entry.className='log-entry';
+  entry.innerHTML=`<span class="log-time">${now}</span><span class="log-type lt-${type}">${type.toUpperCase()}</span><span class="log-text">${msg}</span>`;
+  log.appendChild(entry);
+  log.scrollTop=log.scrollHeight;
+}
+
+function clearLog(mode){document.getElementById(mode+'-log').innerHTML='';}
+
+// ═══════════════════════════════════
+// PROGRESS
+// ═══════════════════════════════════
+function setProgress(mode, pct, label){
+  const wrap=document.getElementById(mode+'-progress');
+  if(wrap){
+    wrap.classList.toggle('show', pct>0 && pct<100);
+    document.getElementById('prog-fill').style.width=pct+'%';
+    document.getElementById('prog-label').textContent=label;
+    document.getElementById('prog-pct').textContent=Math.round(pct)+'%';
+  }
+}
+
+// ═══════════════════════════════════
+// BUILD ROUND VIZ ITEM
+// ═══════════════════════════════════
+function buildRoundViz(roundNum, fn, key, L_in, R_in, L_out, R_out, mode, total, isDecrypt){
+  const fnClass=FUNC_COLORS[fn]||'fn-add';
+  const fVal = isDecrypt
+    ? reverseFn(L_in, key, fn)
+    : applyFn(R_in, key, fn);
+
+  const formText = isDecrypt
+    ? `L<sub>out</sub> = R<sub>in</sub> = ${R_in} &nbsp;|&nbsp; R<sub>out</sub> = L<sub>in</sub> − F(R<sub>in</sub>, K) = ${L_in} − F(${R_in}, ${key})`
+    : `L<sub>out</sub> = R<sub>in</sub> = ${R_in} &nbsp;|&nbsp; R<sub>out</sub> = L<sub>in</sub> + F(R<sub>in</sub>, K) = ${L_in} + F(${R_in}, ${key})`;
+
+  const calcText = isDecrypt
+    ? `F(${R_in}, ${key}) via ${fn} = ${Math.abs(fVal)} → R_out = ${L_in} ∓ ${Math.abs(fVal)} = ${R_out}`
+    : `F(${R_in}, ${key}) via ${fn} = ${fVal} → R_out = ${L_in} + ${fVal} = ${R_out}`;
+
+  return `
+    <div class="round-viz-item pending" id="${mode}-rviz-${roundNum}">
+      <div class="rviz-header" onclick="toggleRviz('${mode}-rviz-${roundNum}')">
+        <div class="rviz-round-badge">${isDecrypt?'DEC ':''}R${roundNum}/${total}</div>
+        <div class="fn-chip ${fnClass} rviz-fn-badge">${FUNC_LABELS[fn]}</div>
+        <div class="rviz-title">Key: <strong style="color:var(--accent5)">${key}</strong> &nbsp;·&nbsp; ${L_in}, ${R_in} → ${L_out}, ${R_out}</div>
+        <div class="rviz-status" id="${mode}-rviz-${roundNum}-status">⏳</div>
+        <div class="rviz-toggle" id="${mode}-rviz-${roundNum}-toggle">▼</div>
+      </div>
+      <div class="rviz-body" id="${mode}-rviz-${roundNum}-body">
+        <div class="rviz-halves">
+          <div class="half-display half-L">
+            <div class="half-lbl">L Input</div>
+            <div class="half-val">${L_in}</div>
+            <div class="half-sub">Left half</div>
+          </div>
+          <div class="half-arrow">⟶</div>
+          <div class="half-display half-R">
+            <div class="half-lbl">R Input</div>
+            <div class="half-val">${R_in}</div>
+            <div class="half-sub">Right half</div>
+          </div>
+        </div>
+        <div class="formula-strip">
+          ${formText}
+        </div>
+        <div class="step-calc">
+          <div class="calc-line"><span>Step 1 →</span><span class="calc-val">F(R=${R_in}, K=${key}) using ${fn}</span></div>
+          <div class="calc-line"><span>Step 2 →</span><span class="calc-val">${calcText}</span></div>
+          <div class="calc-line"><span>Output →</span><span class="calc-result">L_out = ${L_out}, R_out = ${R_out}</span></div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function toggleRviz(id){
+  const body=document.getElementById(id+'-body');
+  const toggle=document.getElementById(id+'-toggle');
+  const isOpen=body.classList.toggle('open');
+  toggle.classList.toggle('open',isOpen);
+}
+
+// ═══════════════════════════════════
+// ENCRYPTION ENGINE
+// ═══════════════════════════════════
+async function runEncrypt(){
+  const rawInput = document.getElementById('enc-input').value.trim();
+  if(!rawInput){addLog('enc','err','Please enter plaintext');return;}
+
+  const inputType = document.querySelector('input[name="inputType"]:checked').value;
+  const rounds = encRounds;
+  const startTime = performance.now();
+
+  clearLog('enc');
+  document.getElementById('enc-result').classList.remove('show');
+  document.getElementById('rounds-viz').innerHTML='';
+  document.getElementById('s-rounds').textContent=rounds.length;
+  document.getElementById('s-input').textContent=rawInput.length;
+
+  addLog('enc','info',`Starting encryption of "${rawInput}" with ${rounds.length} rounds`);
+
+  let nums;
+  if(inputType==='text'){
+    nums = textToNums(rawInput);
+    if(nums.length % 2 !== 0) nums.push(0); // padding
+    addLog('enc','info',`ASCII conversion: [${nums.join(', ')}]`);
+  } else {
+    const n = parseInt(rawInput);
+    if(isNaN(n)){addLog('enc','err','Invalid number');return;}
+    const s = String(Math.abs(n));
+    const wasOddPadded = s.length%2!==0;
+    const padded = wasOddPadded ? s+'0' : s;
+    const mid = Math.floor(padded.length/2);
+    nums = [parseInt(padded.slice(0,mid)), parseInt(padded.slice(mid))];
+    if(wasOddPadded) addLog('enc','info',`Odd-length input — padded with trailing 0`);
+    addLog('enc','info',`Split ${n} → L=${nums[0]}, R=${nums[1]}`);
+  }
+
+  const mid = Math.floor(nums.length/2);
+  let L = nums.slice(0,mid).reduce((a,b)=>a*1000+b,0);
+  let R = nums.slice(mid).reduce((a,b)=>a*1000+b,0);
+
+  addLog('enc','step',`Initial: L₀ = ${L}, R₀ = ${R}`);
+
+  // Build all viz placeholders first
+  let vizHTML='';
+  let states=[{L,R}];
+  let tempL=L,tempR=R;
+  for(let i=0;i<rounds.length;i++){
+    const r=rounds[i];
+    const fVal=applyFn(tempR,r.key,r.fn);
+    const newL=tempR;
+    const newR=tempL+fVal;
+    states.push({L:newL,R:newR});
+    vizHTML+=buildRoundViz(i+1,r.fn,r.key,tempL,tempR,newL,newR,'enc',rounds.length,false);
+    tempL=newL;tempR=newR;
+  }
+  document.getElementById('rounds-viz').innerHTML=vizHTML;
+
+  // Animate round by round
+  let ops=0;
+  L=nums.slice(0,mid).reduce((a,b)=>a*1000+b,0);
+  R=nums.slice(mid).reduce((a,b)=>a*1000+b,0);
+
+  for(let i=0;i<rounds.length;i++){
+    const r=rounds[i];
+    setProgress('enc',(i/rounds.length)*80,`Processing Round ${i+1}/${rounds.length}...`);
+
+    const item=document.getElementById(`enc-rviz-${i+1}`);
+    if(item){
+      item.classList.remove('pending');item.classList.add('processing');
+      // Auto-open first 3
+      if(i<3){
+        document.getElementById(`enc-rviz-${i+1}-body`).classList.add('open');
+        document.getElementById(`enc-rviz-${i+1}-toggle`).classList.add('open');
+      }
+    }
+
+    await delay(300);
+    const fVal=applyFn(R,r.key,r.fn);
+    const newL=R;
+    const newR=L+fVal;
+    addLog('enc','step',`Round ${i+1} [${r.fn}, K=${r.key}]: F(${R},${r.key})=${fVal} → L=${newL}, R=${newR}`);
+    L=newL;R=newR;ops++;
+
+    if(item){
+      item.classList.remove('processing');item.classList.add('done');
+      document.getElementById(`enc-rviz-${i+1}-status`).textContent='✅';
+    }
+  }
+
+  setProgress('enc',100,'Done');
+  await delay(200);
+  setProgress('enc',0,'');
+
+  const elapsed=(performance.now()-startTime).toFixed(1);
+  document.getElementById('s-time').textContent=elapsed+'ms';
+  document.getElementById('s-ops').textContent=ops;
+
+  // Build result
+  let resultStr;
+  if(inputType==='text'){
+    resultStr=`${L}|${R}`;
+  } else {
+    // Append 'p' flag if original input had odd number of digits (was padded)
+    const rawLen = String(Math.abs(parseInt(rawInput))).length;
+    const oddPadded = rawLen%2!==0;
+    resultStr=String(L)+String(Math.abs(R))+(oddPadded?'p':'');
+  }
+
+  document.getElementById('enc-result-val').textContent=resultStr;
+  document.getElementById('enc-Lfinal').textContent=L;
+  document.getElementById('enc-Rfinal').textContent=R;
+  document.getElementById('enc-result').classList.add('show');
+
+  addLog('enc','ok',`Encryption complete! Ciphertext: "${resultStr}" in ${elapsed}ms`);
+
+  // Store for send-to-decrypt
+  window._lastEncResult={cipher:resultStr,L,R,rounds:[...encRounds],inputType};
+}
+
+// ═══════════════════════════════════
+// DECRYPTION ENGINE
+// ═══════════════════════════════════
+async function runDecrypt(){
+  const raw = document.getElementById('dec-input').value.trim();
+  if(!raw){addLog('dec','err','Please enter ciphertext');return;}
+
+  const decType = document.querySelector('input[name="decType"]:checked').value;
+  const rounds = decRounds;
+  const startTime=performance.now();
+
+  clearLog('dec');
+  document.getElementById('dec-result').classList.remove('show');
+  document.getElementById('dec-rounds-viz').innerHTML='';
+  document.getElementById('ds-rounds').textContent=rounds.length+' (reversed)';
+
+  addLog('dec','info',`Decrypting "${raw}" with ${rounds.length} rounds in REVERSE`);
+
+  // Detect and strip the odd-padding flag 'p' before parsing
+  const wasOddPadded = raw.endsWith('p');
+  const rawClean = wasOddPadded ? raw.slice(0,-1) : raw;
+
+  // Parse L and R from ciphertext
+  let L,R;
+  if(rawClean.includes('|')){
+    const parts=rawClean.split('|');
+    L=parseInt(parts[0]);R=parseInt(parts[1]);
+  } else {
+    const mid=Math.floor(rawClean.length/2);
+    L=parseInt(rawClean.slice(0,mid))||0;
+    R=parseInt(rawClean.slice(mid))||0;
+  }
+  addLog('dec','step',`Parsed ciphertext: L = ${L}, R = ${R}${wasOddPadded?' (odd-padded — trailing 0 will be removed)':''}`);
+
+  // Reverse rounds
+  const revRounds=[...rounds].reverse();
+
+  let vizHTML='';
+  let tempL=L,tempR=R;
+  for(let i=0;i<revRounds.length;i++){
+    const r=revRounds[i];
+    const origR=tempL;
+    const fVal=applyFn(origR,r.key,r.fn);
+    const origL=tempR-fVal;
+    vizHTML+=buildRoundViz(i+1,r.fn,r.key,tempL,tempR,origL,origR,'dec',revRounds.length,true);
+    tempL=origL;tempR=origR;
+  }
+  document.getElementById('dec-rounds-viz').innerHTML=vizHTML;
+
+  L=parseInt(rawClean.includes('|')?rawClean.split('|')[0]:rawClean.slice(0,Math.floor(rawClean.length/2)))||0;
+  R=parseInt(rawClean.includes('|')?rawClean.split('|')[1]:rawClean.slice(Math.floor(rawClean.length/2)))||0;
+
+  let ops=0;
+  for(let i=0;i<revRounds.length;i++){
+    const r=revRounds[i];
+    const item=document.getElementById(`dec-rviz-${i+1}`);
+    if(item){
+      item.classList.remove('pending');item.classList.add('processing');
+      if(i<3){
+        document.getElementById(`dec-rviz-${i+1}-body`).classList.add('open');
+        document.getElementById(`dec-rviz-${i+1}-toggle`).classList.add('open');
+      }
+    }
+    await delay(300);
+    const origR=L;
+    const fVal=applyFn(origR,r.key,r.fn);
+    const origL=R-fVal;
+    addLog('dec','step',`Rev-Round ${i+1} [${r.fn}, K=${r.key}]: L=${origL}, R=${origR}`);
+    L=origL;R=origR;ops++;
+    if(item){item.classList.remove('processing');item.classList.add('done');document.getElementById(`dec-rviz-${i+1}-status`).textContent='✅';}
+  }
+
+  const elapsed=(performance.now()-startTime).toFixed(1);
+  document.getElementById('ds-time').textContent=elapsed+'ms';
+  document.getElementById('ds-ops').textContent=ops;
+
+  let plaintext;
+  if(decType==='text'){
+    // Each character was encoded as exactly 3 digits, so always slice in chunks of 3
+    const Ls=String(Math.abs(L)).padStart(
+      Math.ceil(String(Math.abs(L)).length/3)*3,'0');
+    const Rs=String(Math.abs(R)).padStart(
+      Math.ceil(String(Math.abs(R)).length/3)*3,'0');
+    const combined=Ls+Rs;
+    const chars=[];
+    for(let k=0;k<combined.length;k+=3){
+      const code=parseInt(combined.slice(k,k+3));
+      if(code>0 && code<=127) chars.push(String.fromCharCode(code));
+    }
+    plaintext = chars.join('') || `${L}|${R}`;
+  } else {
+    plaintext = String(L)+String(R);
+    // If original input was odd-length, encryption added a trailing 0 — remove it
+    if(wasOddPadded) plaintext = plaintext.replace(/0$/, '');
+  }
+
+  document.getElementById('dec-result-val').textContent=plaintext;
+  document.getElementById('dec-result').classList.add('show');
+  addLog('dec','ok',`Decryption complete! Plaintext: "${plaintext}" in ${elapsed}ms`);
+}
+
+// ═══════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════
+function delay(ms){return new Promise(r=>setTimeout(r,ms));}
+
+function copyResult(mode){
+  const val = mode==='enc'
+    ? document.getElementById('enc-result-val').textContent
+    : document.getElementById('dec-result-val').textContent;
+  navigator.clipboard.writeText(val).catch(()=>{});
+  addLog(mode,'ok','Result copied to clipboard!');
+}
+
+function sendToDecrypt(){
+  if(!window._lastEncResult){return;}
+  document.getElementById('dec-input').value=window._lastEncResult.cipher;
+  // Copy enc rounds to dec
+  decRounds=[...window._lastEncResult.rounds.map(r=>({...r}))];
+  renderRounds('dec');
+  switchTab('decrypt',document.querySelectorAll('.tab-btn')[1]);
+  addLog('dec','info',`Loaded ciphertext "${window._lastEncResult.cipher}" from encryption — rounds pre-filled`);
+}
+
+function resetEncrypt(){
+  document.getElementById('enc-input').value='HELLO';
+  document.getElementById('rounds-viz').innerHTML='<div style="text-align:center;padding:3rem;font-family:\'JetBrains Mono\',monospace;font-size:0.8rem;color:var(--muted);">↑ Configure inputs and click RUN ENCRYPTION</div>';
+  document.getElementById('enc-result').classList.remove('show');
+  clearLog('enc');
+  ['s-rounds','s-input','s-time','s-ops'].forEach(id=>document.getElementById(id).textContent='—');
+}
+
+function resetDecrypt(){
+  document.getElementById('dec-input').value='';
+  document.getElementById('dec-rounds-viz').innerHTML='<div style="text-align:center;padding:3rem;font-family:\'JetBrains Mono\',monospace;font-size:0.8rem;color:var(--muted);">↑ Enter ciphertext and click RUN DECRYPTION</div>';
+  document.getElementById('dec-result').classList.remove('show');
+  clearLog('dec');
+}
+</script>
+</body>
+</html>
